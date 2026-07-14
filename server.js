@@ -19,6 +19,26 @@ app.post("/twiml", (req, res) => {
 });
 
 app.get("/", (req, res) => res.send("Voice relay running"));
+app.get("/call-me", async (req, res) => {
+  const to = req.query.to;
+  const from = process.env.TWILIO_NUMBER;
+  const sid = process.env.TWILIO_SID;
+  const token = process.env.TWILIO_TOKEN;
+  const host = req.headers.host;
+  const resp = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + Buffer.from(`${sid}:${token}`).toString("base64"),
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({ To: to, From: from, Url: `https://${host}/twiml` })
+    }
+  );
+  const data = await resp.json();
+  res.send(data.sid ? `Calling ${to} now...` : `Error: ${JSON.stringify(data)}`);
+});
 
 const server = app.listen(PORT, () =>
   console.log(`Relay listening on ${PORT}`)
